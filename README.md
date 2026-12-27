@@ -29,6 +29,7 @@ Définie dans `src/image.h`, elle est implémentée dans `src/image.c`
 | `src/ImgOperations/LogicOperations` | ET, OU, XOR, NON |
 | `src/ImgOperations/MathOperations` | addition, soustraction, multiplication |
 | `src/Interpolation` | plus proche voisin, bilinéaire, bicubique |
+| `src/Contours` | gradient discret, filtres de Roberts, contours par seuillage de la norme du gradient, laplacien (masque au choix), contours par passage par zéro du laplacien |
 | `src/Transformations/GlobalTransformations` | transformations utilisant toute l'image |
 | `src/Transformations/LocalTransformations` | convolution, filtres moyenneur, gaussien, médian |
 
@@ -66,6 +67,8 @@ make test
 Résultat attendu, un `OK` par fichier de test :
 
 ```
+== build/tests/test_contours
+test_contours OK
 == build/tests/test_contrast
 test_contrast OK
 == build/tests/test_contrast_transformation
