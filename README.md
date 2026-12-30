@@ -29,7 +29,8 @@ Définie dans `src/image.h`, elle est implémentée dans `src/image.c`
 | `src/ImgOperations/LogicOperations` | ET, OU, XOR, NON |
 | `src/ImgOperations/MathOperations` | addition, soustraction, multiplication |
 | `src/Interpolation` | plus proche voisin, bilinéaire, bicubique |
-| `src/Contours` | gradient discret, filtres de Roberts, contours par seuillage de la norme du gradient, laplacien (masque au choix), contours par passage par zéro du laplacien |
+| `src/Contours` | gradient discret, filtres de Roberts, contours par seuillage de la norme du gradient, laplacien (4 ou 8 voisins), convolution signée provisoire en attendant `src/Convolution`, contours par passage par zéro du laplacien |
+| `src/Contours` | (hough) transformée de Hough : détection de droites dans une image de contours |
 | `src/Transformations/GlobalTransformations` | transformations utilisant toute l'image |
 | `src/Transformations/LocalTransformations` | convolution, filtres moyenneur, gaussien, médian |
 
@@ -69,12 +70,16 @@ Résultat attendu, un `OK` par fichier de test :
 ```
 == build/tests/test_contours
 test_contours OK
+== build/tests/test_convolution_signee
+test_convolution_signee OK
 == build/tests/test_contrast
 test_contrast OK
 == build/tests/test_contrast_transformation
 test_contrast_transformation OK
 == build/tests/test_histogram
 test_histogram OK
+== build/tests/test_hough
+test_hough OK
 == build/tests/test_image
 test_image OK
 == build/tests/test_interpolation

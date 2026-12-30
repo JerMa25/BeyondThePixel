@@ -61,19 +61,14 @@ int main(void) {
                90, 30, 31};
     Image *img = creer(3, 3, 8, v);
 
-    /* GRADIENT DISCRET : positif et négatif, 0 sur les bords */
-    int gx[] = {3, 37, 0,    6, 5, 0,     -60, 1, 0};
-    int gy[] = {4, 7, -25,   76, 10, 6,   0, 0, 0};
-    verifie_gradient(gradient_compute(img), 9, gx, gy);
+    /* GRADIENT DISCRET : 0 sur le cadre, au centre 25 - 20 et 30 - 20 */
+    int gx[] = {0, 0, 0,   0, 5, 0,    0, 0, 0};
+    int gy[] = {0, 0, 0,   0, 10, 0,   0, 0, 0};
+    verifie_gradient(default_gradient(img), 9, gx, gy);
 
-    /* ROBERTS */
-    int rx[] = {-10, -12, 0,   -16, -11, 0,   0, 0, 0};
-    int ry[] = {-1, 30, 0,     -70, -5, 0,    0, 0, 0};
-    verifie_gradient(gradient_roberts(img), 9, rx, ry);
-
-    /* NORME en (0,0) : sqrt(3^2 + 4^2) = 5 */
-    Gradient *g = gradient_compute(img);
-    assert(fabs(gradient_norm(g, 0, 0) - 5.0) < 1e-9);
+    /* NORME au centre : sqrt(5^2 + 10^2) = sqrt(125) */
+    Gradient *g = default_gradient(img);
+    assert(fabs(gradient_norm(g, 1, 1) - sqrt(125.0)) < 1e-9);
     gradient_free(g);
 
     image_free(contours_gradient(img));
@@ -84,8 +79,7 @@ int main(void) {
 
     /* paramètres invalides */
     image_free(img);
-    assert(gradient_compute(NULL) == NULL);
-    assert(gradient_roberts(NULL) == NULL);
+    assert(default_gradient(NULL) == NULL);
     assert(contours_gradient(NULL) == NULL);
     assert(contours_roberts(NULL) == NULL);
     gradient_free(NULL);
@@ -94,17 +88,30 @@ int main(void) {
     int marche[] = {200, 200, 50, 50,
                     200, 200, 50, 50,
                     200, 200, 50, 50};
-    int c_grad[] = {0, 1, 0, 0,
-                    0, 1, 0, 0,
-                    0, 1, 0, 0};
-    int c_rob[] = {0, 1, 0, 0,
-                   0, 1, 0, 0,
-                   0, 0, 0, 0};                /* dernière ligne : bord */
+    int c_marche[] = {0, 0, 0, 0,   0, 1, 0, 0,   0, 0, 0, 0};   /* cadre à 0 */
     img = creer(3, 4, 8, marche);
-    verifie(contours_gradient(img), 3, 4, 1, c_grad);
-    verifie(contours_roberts(img), 3, 4, 1, c_rob);
+    verifie(contours_gradient(img), 3, 4, 1, c_marche);
+    verifie(contours_roberts(img), 3, 4, 1, c_marche);
 
-    int vide[12] = {0};
+    int vide[15] = {0};
+    image_free(img);
+
+    /* ROBERTS, clair au-dessus de sombre : les deux réponses sont négatives */
+    int horiz[] = {200, 200, 200,   200, 200, 200,   50, 50, 50,   50, 50, 50};
+    int c_horiz[] = {0, 0, 0,   0, 1, 0,   0, 0, 0,   0, 0, 0};
+    img = creer(4, 3, 8, horiz);
+    verifie(contours_roberts(img), 4, 3, 1, c_horiz);
+    image_free(img);
+
+    /* ROBERTS, chaque diagonale seule : la réponse d'un seul masque suffit */
+    int diag_x[] = {0, 0, 0,   0, 0, 0,     0, 0, 255};
+    int diag_y[] = {0, 0, 0,   0, 0, 255,   0, 0, 0};
+    int c_diag[] = {0, 0, 0,   0, 1, 0,     0, 0, 0};
+    img = creer(3, 3, 8, diag_x);
+    verifie(contours_roberts(img), 3, 3, 1, c_diag);
+    image_free(img);
+    img = creer(3, 3, 8, diag_y);
+    verifie(contours_roberts(img), 3, 3, 1, c_diag);
     image_free(img);
 
     /* SEUIL STRICT : une marche de h niveaux donne une norme de h, contour
@@ -113,21 +120,21 @@ int main(void) {
     verifie(contours_gradient(img), 3, 4, 1, vide);
     image_free(img);
     img = marche_de(SEUIL_GRADIENT + 1);
-    verifie(contours_gradient(img), 3, 4, 1, c_grad);
+    verifie(contours_gradient(img), 3, 4, 1, c_marche);
     image_free(img);
 
     /* IMAGE UNIFORME : aucun contour */
-    int uni[] = {7, 7, 7, 7};
-    img = creer(2, 2, 8, uni);
-    verifie(contours_gradient(img), 2, 2, 1, vide);
-    verifie(contours_roberts(img), 2, 2, 1, vide);
+    int uni[] = {7, 7, 7,   7, 7, 7,   7, 7, 7};
+    img = creer(3, 3, 8, uni);
+    verifie(contours_gradient(img), 3, 3, 1, vide);
+    verifie(contours_roberts(img), 3, 3, 1, vide);
     image_free(img);
 
     /* 16 BITS : 65535^2 dépasse un int, la norme doit rester juste */
-    int v16[] = {0, 65535, 65535, 0};
-    img = creer(2, 2, 16, v16);
-    g = gradient_compute(img);
-    assert(fabs(gradient_norm(g, 0, 0) - 65535.0 * sqrt(2.0)) < 1e-6);
+    int v16[] = {0, 0, 0,   0, 0, 65535,   0, 65535, 0};
+    img = creer(3, 3, 16, v16);
+    g = default_gradient(img);
+    assert(fabs(gradient_norm(g, 1, 1) - 65535.0 * sqrt(2.0)) < 1e-6);
     gradient_free(g);
     image_free(img);
 
@@ -178,16 +185,8 @@ int main(void) {
     verifie(contours_laplacian(img, 8), 3, 4, 1, c_lap);
 
     /* paramètres invalides */
-    double coef4[] = MASQUE_LAPLACIEN_4;
-    Filter pair = {2, coef4};
-    Filter sans_coef = {3, NULL};
     assert(contours_laplacian(img, 5) == NULL);
     assert(contours_laplacian(NULL, 4) == NULL);
-    assert(contours_laplacian_convolution(NULL) == NULL);
-    assert(laplacian_convolution(NULL, &pair) == NULL);
-    assert(laplacian_convolution(img, NULL) == NULL);
-    assert(laplacian_convolution(img, &pair) == NULL);
-    assert(laplacian_convolution(img, &sans_coef) == NULL);
     image_free(img);
 
     /* SEUIL STRICT : avec 4 voisins, une marche de h niveaux donne un écart de 2h */
@@ -210,51 +209,6 @@ int main(void) {
     int c_r5[] = {0, 0, 0, 0, 0,   0, 0, 1, 0, 0,   0, 0, 0, 0, 0};
     img = creer(3, 5, 8, r5);
     verifie(contours_laplacian(img, 4), 3, 5, 1, c_r5);
-    image_free(img);
-
-    /* CONVOLUTION avec un masque non symétrique et réel : le masque est bien
-     * retourné. masque(0, 1) = 0.5 multiplie I(1, 0) = 14, et non I(1, 2) = 25 */
-    double coef_asym[] = {0, 0, 0,  0, 0, 0.5,  0, 0, 0};
-    Filter asym = {3, coef_asym};
-    img = creer(3, 3, 8, v);
-    Laplacian *l = laplacian_convolution(img, &asym);
-    assert(l != NULL && l->val[4] == 7.0);
-    laplacian_free(l);
-
-    /* masque 5x5 plus grand que l'image : laplacien nul partout */
-    double coef25[25] = {1};
-    Filter f25 = {5, coef25};
-    l = laplacian_convolution(img, &f25);
-    assert(l != NULL);
-    for (int p = 0; p < 9; p++) {
-        assert(l->val[p] == 0.0);
-    }
-    laplacian_free(l);
-    image_free(img);
-
-    /* MASQUE_CONVOLUTION : la somme des coefficients doit être nulle */
-    double coef[] = MASQUE_CONVOLUTION;
-    double somme = 0.0;
-    for (size_t k = 0; k < sizeof coef / sizeof coef[0]; k++) {
-        somme += coef[k];
-    }
-    assert(fabs(somme) < 1e-9);
-
-    /* CONTOURS PAR CONVOLUTION : marche entre les colonnes 9 et 10 d'une image
-     * assez grande pour rester valable avec un masque plus grand que 3x3 */
-    img = image_create(20, 20, 8);
-    assert(img != NULL);
-    for (int i = 0; i < 20; i++) {
-        for (int j = 10; j < 20; j++) {
-            image_set(img, i, j, 255);
-        }
-    }
-    Image *c = contours_laplacian_convolution(img);
-    assert(c != NULL && c->M == 20 && c->N == 20 && c->K == 1);
-    assert(image_get(c, 10, 9) == 1);      /* sur la marche */
-    assert(image_get(c, 10, 0) == 0);      /* loin de la marche */
-    assert(image_get(c, 10, 19) == 0);
-    image_free(c);
     image_free(img);
 
     printf("test_contours OK\n");
